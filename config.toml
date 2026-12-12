@@ -36,6 +36,12 @@
 # Default
 #height = 720.0
 
+# Global padding in pixels. Should be at least same as drift range to prevent UI cut
+# Example
+#padding = 5.0
+# Default
+#padding = 2.0
+
 
 [appearance]
 # Font size of the clock numbers

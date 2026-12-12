@@ -281,6 +281,8 @@ impl View {
     }
 
     pub fn view(&self) -> Element<'_, ViewMessage> {
+        let padding = global_app_state().config.blocking_read().window.padding;
+
         let content: Element<'_, ViewMessage> = match self.state {
             ViewState::Clock => self.clock().into(),
 
@@ -312,8 +314,10 @@ impl View {
                 .into(),
         };
 
-        float(content)
-            .translate(move |_, _| self.drift.vector())
+        container(float(content).translate(move |_, _| self.drift.vector()))
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .padding(padding)
             .into()
     }
 

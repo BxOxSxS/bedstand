@@ -65,6 +65,7 @@ pub struct WindowConfig {
     pub fullscreen: bool,
     pub width: f32,
     pub height: f32,
+    pub padding: f32,
 }
 
 #[serde_as]
@@ -239,6 +240,7 @@ impl Default for WindowConfig {
             fullscreen: true,
             width: 1280.0,
             height: 720.0,
+            padding: 2.0,
         }
     }
 }
