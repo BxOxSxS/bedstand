@@ -2,15 +2,13 @@ use crate::backend::{self, app_state::global_app_state, hardware::proximity::Pro
 use crate::error::*;
 use crate::ui::card_panel::{CardPanel, CardPanelMessage};
 use crate::ui::clock::{Clock, ClockMessage};
-use crate::ui::common::widgets::ui_text::ui_text;
+use crate::ui::common::widgets::flash_button::{FlashButton, flash_button};
 use crate::ui::top_bar::{TopBar, TopBarMessage};
 use iced::{
     Element, Length, Subscription, Vector, event,
     futures::stream::{self, BoxStream},
     time,
-    widget::{
-        Column, Container, MouseArea, Space, column, container, float, mouse_area, row, stack,
-    },
+    widget::{Column, Container, Space, column, container, float, mouse_area, row, stack},
 };
 use rand::seq::SliceRandom;
 use tracing::{debug, info};
@@ -253,7 +251,7 @@ impl View {
     fn clock(&self) -> Container<'_, ViewMessage> {
         container(
             mouse_area(self.clock.view().map(ViewMessage::Clock))
-                .on_press(ViewMessage::ClockPressed),
+                .on_release(ViewMessage::ClockPressed),
         )
         .width(Length::Fill)
         .height(Length::Fill)
@@ -262,7 +260,9 @@ impl View {
     fn panel(&self, show_button: bool) -> Column<'_, ViewMessage> {
         let top_bar = if show_button {
             row![
-                mouse_area(ui_text(">>")).on_press(ViewMessage::PanelToggle),
+                flash_button(">>")
+                    .on_release(ViewMessage::PanelToggle)
+                    .width(Length::Shrink),
                 self.top_bar.view().map(ViewMessage::TopBar),
             ]
             .width(Length::Fill)
@@ -276,8 +276,8 @@ impl View {
             .height(Length::Fill)
     }
 
-    fn off_button(&self) -> MouseArea<'_, ViewMessage> {
-        mouse_area(ui_text("X")).on_press(ViewMessage::OffPressed)
+    fn off_button(&self) -> FlashButton<'_, ViewMessage> {
+        flash_button("X").on_release(ViewMessage::OffPressed)
     }
 
     pub fn view(&self) -> Element<'_, ViewMessage> {
@@ -295,7 +295,7 @@ impl View {
                     row![
                         self.off_button(),
                         Space::new().width(Length::Fill),
-                        mouse_area(ui_text("<<")).on_press(ViewMessage::PanelToggle),
+                        flash_button("<<").on_release(ViewMessage::PanelToggle),
                     ]
                     .width(Length::FillPortion(1)),
                     Space::new().width(Length::FillPortion(2)),
@@ -308,7 +308,7 @@ impl View {
             .into(),
             ViewState::Full => self.panel(true).into(),
             ViewState::Off => mouse_area(Space::new().width(Length::Fill).height(Length::Fill))
-                .on_press(ViewMessage::ScreenOn)
+                .on_release(ViewMessage::ScreenOn)
                 .into(),
         };
 

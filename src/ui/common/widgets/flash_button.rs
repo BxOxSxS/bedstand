@@ -35,7 +35,7 @@ impl<'a, Message> FlashButton<'a, Message> {
             width: Length::Fill,
             height: Length::Shrink,
             padding: Padding::ZERO,
-            border: true,
+            border: false,
         }
     }
 

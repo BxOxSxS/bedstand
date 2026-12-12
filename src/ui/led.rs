@@ -116,11 +116,9 @@ impl Led {
 
         let top_row = grid_row([
             flash_button(power_text)
-                .border(false)
                 .on_release(LedMessage::PowerToggle)
                 .into(),
             flash_button(reconnect)
-                .border(false)
                 .on_release(LedMessage::Reconnect)
                 .into(),
         ]);
@@ -128,7 +126,6 @@ impl Led {
         let command_rows = commands.chunks(3).enumerate().map(|(row_index, chunk)| {
             grid_row(chunk.iter().enumerate().map(|(column_index, command)| {
                 flash_button(command.name.clone())
-                    .border(false)
                     .on_release(LedMessage::SetCommand(row_index * 3 + column_index))
                     .into()
             }))

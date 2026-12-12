@@ -1,8 +1,8 @@
 use crate::backend::app_state::global_app_state;
 use crate::backend::server::trigger_ask_update;
-use crate::ui::common::widgets::ui_text::ui_text;
+use crate::ui::common::widgets::{flash_button::FlashButton, ui_text::ui_text};
 use chrono::{DateTime, Local};
-use iced::widget::{container, mouse_area, row, space, stack};
+use iced::widget::{container, row, space, stack};
 use iced::{Element, Length, Subscription};
 use std::time::Duration;
 
@@ -121,19 +121,18 @@ impl TopBar {
                 "{}{}",
                 self.data_battery_string, self.battery_string
             )),
-            stack![
-                ui_text("…-99m") // virtual invisible text to reserve max space to prevent battery from changing position on different text
-                    .color(iced::Color::TRANSPARENT),
-                container(
-                    mouse_area(ui_text(format!(
-                        "{}{}",
-                        self.update_indicator, self.update_str
-                    )))
-                    .on_press(TopBarMessage::AskUpdate)
-                )
+            FlashButton::new(stack![
+                // virtual invisible text to reserve max space to prevent battery from changing position on different text
+                ui_text("…-99m").color(iced::Color::TRANSPARENT),
+                container(ui_text(format!(
+                    "{}{}",
+                    self.update_indicator, self.update_str
+                )))
                 .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Right),
-            ],
+            ])
+            .width(Length::Shrink)
+            .on_release(TopBarMessage::AskUpdate),
         ]
         .width(Length::Fill)
         .into()
