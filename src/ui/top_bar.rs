@@ -1,6 +1,6 @@
 use crate::backend::app_state::global_app_state;
 use crate::backend::server::trigger_ask_update;
-use crate::ui::theme::{line_height, text_size};
+use crate::ui::common::theme::{line_height, text_size};
 use chrono::{DateTime, Local};
 use iced::widget::{container, mouse_area, row, space, stack, text};
 use iced::{Element, Length, Subscription};
@@ -148,7 +148,8 @@ impl TopBar {
 
     pub fn subscription(&self) -> Subscription<TopBarMessage> {
         Subscription::batch([
-            crate::ui::timing::aligned_every(Duration::from_secs(1)).map(TopBarMessage::Tick),
+            crate::ui::common::timing::aligned_every(Duration::from_secs(1))
+                .map(TopBarMessage::Tick),
             global_app_state()
                 .data
                 .alarm

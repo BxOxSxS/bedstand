@@ -2,7 +2,7 @@ use crate::backend::{self, app_state::global_app_state, hardware::proximity::Pro
 use crate::error::*;
 use crate::ui::card_panel::{CardPanel, CardPanelMessage};
 use crate::ui::clock::{Clock, ClockMessage};
-use crate::ui::theme::{line_height, text_size};
+use crate::ui::common::theme::{line_height, text_size};
 use crate::ui::top_bar::{TopBar, TopBarMessage};
 use iced::{
     Element, Length, Subscription, Vector, event,
@@ -24,7 +24,7 @@ pub enum ViewMessage {
     ClockPressed,
     AnyClick,
     SplitTimeout,
-    CardPanelPressed,
+    PanelToggle,
     Proximity(ProximityState),
     OffPressed,
     ScreenOn,
@@ -112,9 +112,6 @@ impl View {
             ViewMessage::TopBar(message) => {
                 self.top_bar.update(message);
             }
-            ViewMessage::CardPanel(CardPanelMessage::Pressed) => {
-                self.update(ViewMessage::CardPanelPressed);
-            }
             ViewMessage::CardPanel(message) => {
                 self.card_panel.update(message);
             }
@@ -142,7 +139,7 @@ impl View {
                     info!("Split timeout reached");
                 }
             }
-            ViewMessage::CardPanelPressed => {
+            ViewMessage::PanelToggle => {
                 let new_state = if self.state == ViewState::Full {
                     ViewState::Split
                 } else {
@@ -262,13 +259,22 @@ impl View {
         .height(Length::Fill)
     }
 
-    fn panel(&self) -> Column<'_, ViewMessage> {
-        column![
-            self.top_bar.view().map(ViewMessage::TopBar),
-            self.card_panel.view().map(ViewMessage::CardPanel),
-        ]
-        .width(Length::Fill)
-        .height(Length::Fill)
+    fn panel(&self, show_button: bool) -> Column<'_, ViewMessage> {
+        let top_bar = if show_button {
+            row![
+                mouse_area(text(">>").size(text_size()).line_height(line_height()))
+                    .on_press(ViewMessage::PanelToggle),
+                self.top_bar.view().map(ViewMessage::TopBar),
+            ]
+            .width(Length::Fill)
+            .into()
+        } else {
+            self.top_bar.view().map(ViewMessage::TopBar)
+        };
+
+        column![top_bar, self.card_panel.view().map(ViewMessage::CardPanel),]
+            .width(Length::Fill)
+            .height(Length::Fill)
     }
 
     fn off_button(&self) -> MouseArea<'_, ViewMessage> {
@@ -283,16 +289,27 @@ impl View {
             ViewState::Split => stack![
                 row![
                     self.clock().width(Length::FillPortion(1)),
-                    self.panel().width(Length::FillPortion(2)),
+                    self.panel(false).width(Length::FillPortion(2)),
                 ]
                 .width(Length::Fill)
                 .height(Length::Fill),
-                self.off_button(),
+                row![
+                    row![
+                        self.off_button(),
+                        Space::new().width(Length::Fill),
+                        mouse_area(text("<<").size(text_size()).line_height(line_height()))
+                            .on_press(ViewMessage::PanelToggle),
+                    ]
+                    .width(Length::FillPortion(1)),
+                    Space::new().width(Length::FillPortion(2)),
+                ]
+                .width(Length::Fill)
+                .height(Length::Fill),
             ]
             .width(Length::Fill)
             .height(Length::Fill)
             .into(),
-            ViewState::Full => self.panel().into(),
+            ViewState::Full => self.panel(true).into(),
             ViewState::Off => mouse_area(Space::new().width(Length::Fill).height(Length::Fill))
                 .on_press(ViewMessage::ScreenOn)
                 .into(),

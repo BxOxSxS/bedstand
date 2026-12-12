@@ -16,6 +16,9 @@ text_size = 75
 line_height = 1.0
 color = "#1a0000"
 background_color = "#000000"
+button_border_alpha = 1.0
+button_flash_alpha = 0.45
+button_flash_duration = "200ms"
 
 [http]
 server = "0.0.0.0:443"
@@ -59,7 +62,7 @@ map = [
         0,
     ],
     [
-        3,
+        5,
         10,
     ],
     [
@@ -75,6 +78,127 @@ channel = "/sys/class/power_supply/max170xx_battery/capacity"
 show_threshold = 25
 poll_interval = "1s"
 
+[led]
+id = ""
+local_key = ""
+ip = ""
+version = "3.3"
+power_dp = 20
+power_pool_interval = "3s"
+on_connect = [
+    {
+        dp = 21,
+        value = "scene",
+    },
+    {
+        dp = 25,
+        value = "00282800003c032403e800000000",
+    }
+]
+commands = [
+    {
+        name = "Y 0%",
+        commands = [
+            {
+                dp = 25,
+                value = "00282800003c0324000a00000000",
+            },
+        ],
+    },
+    {
+        name = "Y 50%",
+        commands = [
+            {
+                dp = 25,
+                value = "00282800003c032401f400000000",
+            },
+        ],
+    },
+    {
+        name = "Y 100%",
+        commands = [
+            {
+                dp = 25,
+                value = "00282800003c032403e800000000",
+            },
+        ],
+    },
+    {
+        name = "W 0%",
+        commands = [
+            {
+                dp = 25,
+                value = "0028280000000000000a00000000",
+            },
+        ],
+    },
+    {
+        name = "W 50%",
+        commands = [
+            {
+                dp = 25,
+                value = "002828000000000001f400000000",
+            },
+        ],
+    },{
+        name = "W 100%",
+        commands = [
+            {
+                dp = 25,
+                value = "002828000000000003e800000000",
+            },
+        ],
+    },{
+        name = "T off",
+        commands = [
+            {
+                dp = 26,
+                value = 0,
+            },
+        ],
+    },{
+        name = "T 1m",
+        commands = [
+            {
+                dp = 26,
+                value = 60,
+            },
+        ],
+    },{
+        name = "T 5m",
+        commands = [
+            {
+                dp = 26,
+                value = 300,
+            },
+        ],
+    },{
+        name = "T 15m",
+        commands = [
+            {
+                dp = 26,
+                value = 900,
+            },
+        ],
+    },{
+        name = "T 30m",
+        commands = [
+            {
+                dp = 26,
+                value = 1800,
+            },
+        ],
+    },{
+        name = "T 1h",
+        commands = [
+            {
+                dp = 26,
+                value = 3600,
+            },
+        ],
+    }
+]
+
 [translation] # Polish translation
 no_events = "<brak wydarzeń>"
 monday = "Pn"
@@ -84,3 +208,6 @@ thursday = "Cz"
 friday = "Pt"
 saturday = "So"
 sunday = "Nd"
+turn_on = "Włącz"
+turn_off = "Wyłącz"
+reconnect = "Poł. Pon."

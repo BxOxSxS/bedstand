@@ -1,6 +1,6 @@
 use crate::backend::app_state::data::CalendarEvent;
 use crate::backend::app_state::global_app_state;
-use crate::ui::theme::{line_height, style, text_size};
+use crate::ui::common::theme::{line_height, style, text_size};
 use chrono::{DateTime, Datelike, Duration, Local, TimeZone, Timelike};
 use iced::widget::{column, rule, text};
 use iced::{Element, Length, Subscription};
@@ -70,7 +70,7 @@ impl Calendar {
                 .data
                 .calendar
                 .subscription(CalendarMessage::Update),
-            crate::ui::timing::local_day_changes().map(CalendarMessage::Tick),
+            crate::ui::common::timing::local_day_changes().map(CalendarMessage::Tick),
         ])
     }
 

@@ -1,6 +1,7 @@
 pub mod config;
 pub mod data;
 pub mod hardware;
+pub mod led;
 pub mod runtime;
 pub mod state;
 

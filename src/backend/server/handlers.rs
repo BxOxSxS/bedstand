@@ -324,6 +324,109 @@ pub async fn battery() -> Result<Response<Body>> {
         .body(Body::from_stream(stream))?)
 }
 
+pub async fn led_power() -> Result<Response<Body>> {
+    let power = match &global_app_state().hardware.read().await.led {
+        Some(led) => led.power.clone(),
+        None => return Err(Error::new("LED not found")),
+    };
+
+    let stream = power.stream_raw().map(|v| {
+        Ok::<_, std::convert::Infallible>(Bytes::from(format!(
+            "{}\n",
+            if v { "On" } else { "Off" }
+        )))
+    });
+
+    Ok(Response::builder()
+        .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
+        .body(Body::from_stream(stream))?)
+}
+pub async fn led_power_set(body: Bytes) -> HttpResult<()> {
+    let power = match std::str::from_utf8(&body) {
+        Ok(b) => match b.trim().to_lowercase().as_str() {
+            "on" => true,
+            "off" => false,
+            _ => {
+                return Err(
+                    Error::new("Invalid LED power value").into_http_error(StatusCode::BAD_REQUEST)
+                );
+            }
+        },
+        _ => {
+            return Err(
+                Error::new("Invalid LED power value").into_http_error(StatusCode::BAD_REQUEST)
+            );
+        }
+    };
+
+    let res = match &global_app_state().hardware.read().await.led {
+        Some(led) => led.power.set_force(power).await.add(),
+        None => {
+            return Err(Error::new("LED not found").into_http_error(StatusCode::BAD_REQUEST));
+        }
+    };
+
+    match res {
+        Ok(_) => Ok(()),
+        Err(e) => Err(e.into_http_error(StatusCode::BAD_REQUEST)),
+    }
+}
+pub async fn led_reconnect() -> HttpResult<()> {
+    if let Some(led) = &global_app_state().hardware.read().await.led {
+        led.reconnect().await;
+        Ok(())
+    } else {
+        Err(Error::new("LED not found").into_http_error(StatusCode::BAD_REQUEST))
+    }
+}
+pub async fn led_commands() -> HttpResult<String> {
+    let commands = {
+        let config = global_app_state().config.read().await;
+        config.led.commands.clone()
+    };
+
+    let commands_json = serde_json::to_string_pretty(&commands).map_err(|e| {
+        Error::new(format!("Failed to serialize LED commands: {e}"))
+            .into_http_error(StatusCode::INTERNAL_SERVER_ERROR)
+    })?;
+
+    Ok(commands_json)
+}
+pub async fn led_command(body: Bytes) -> HttpResult<()> {
+    let command_name = std::str::from_utf8(&body).map_err(|e| {
+        Error::new(format!("Failed to parse LED command: {e}"))
+            .into_http_error(StatusCode::BAD_REQUEST)
+    })?;
+
+    let preset = {
+        let config = global_app_state().config.read().await;
+        let commands = &config.led.commands;
+        let mut command = None;
+        for cmd in commands {
+            if cmd.name == command_name {
+                command = Some(cmd.clone())
+            }
+        }
+        command
+    };
+
+    if let Some(preset) = preset {
+        if let Some(led) = &global_app_state().hardware.read().await.led {
+            for c in preset.commands {
+                led.run(c)
+                    .await
+                    .add()
+                    .map_err(|e| e.into_http_error(StatusCode::INTERNAL_SERVER_ERROR))?;
+            }
+            Ok(())
+        } else {
+            Err(Error::new("LED not found").into_http_error(StatusCode::BAD_REQUEST))
+        }
+    } else {
+        Err(Error::new("LED command not found").into_http_error(StatusCode::BAD_REQUEST))
+    }
+}
+
 pub async fn settings() -> Html<&'static str> {
     Html::from(include_str!("../../../assets/settings.html"))
 }

@@ -1,12 +1,14 @@
+use crate::backend::app_state::global_app_state;
+use crate::error::AddLocation;
 use crate::ui::calendar::{Calendar, CalendarMessage};
-use crate::ui::tap_scroll::tap_scroll;
-use crate::ui::theme::{line_height, style, text_size};
+use crate::ui::common::theme::{line_height, style, text_size};
+use crate::ui::common::widgets::tap_scroll::tap_scroll;
+use crate::ui::led::{Led, LedMessage};
 use iced::{
     Color, Element, Length, Subscription,
     widget::{Space, column, container, row, scrollable, text},
 };
 use serde::{Deserialize, Serialize};
-use crate::backend::app_state::global_app_state;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -18,13 +20,14 @@ pub enum Card {
 #[derive(Debug, Clone)]
 pub enum CardPanelMessage {
     Calendar(CalendarMessage),
+    Led(LedMessage),
     Next,
     Previous,
-    Pressed,
 }
 
 pub struct CardPanel {
     calendar: Option<Calendar>,
+    led: Option<Led>,
     cards: Vec<Card>,
     active: usize,
 }
@@ -33,14 +36,25 @@ impl CardPanel {
     pub fn new() -> Self {
         let cards = global_app_state().config.blocking_read().cards.clone();
 
-        let calendar = if cards.contains(&Card::Calendar) {
-            Some(Calendar::new())
-        } else {
-            None
-        };
+        let mut calendar = None;
+        let mut led = None;
+
+        for card in &cards {
+            match card {
+                Card::Calendar => {
+                    calendar = Some(Calendar::new());
+                }
+                Card::Led => {
+                    if let Ok(l) = Led::new().add() {
+                        led = Some(l);
+                    }
+                }
+            }
+        }
 
         Self {
             calendar,
+            led,
             cards,
             active: 0,
         }
@@ -53,23 +67,34 @@ impl CardPanel {
                     calendar.update(message);
                 }
             }
+            CardPanelMessage::Led(message) => {
+                if let Some(led) = &mut self.led {
+                    led.update(message);
+                }
+            }
             CardPanelMessage::Next => {
                 self.next();
             }
             CardPanelMessage::Previous => {
                 self.prev();
             }
-            // the parent View handles this message.
-            CardPanelMessage::Pressed => {}
         }
     }
 
     pub fn subscription(&self) -> Subscription<CardPanelMessage> {
-        if let Some(calendar) = &self.calendar {
+        let calendar_subscription = if let Some(calendar) = &self.calendar {
             calendar.subscription().map(CardPanelMessage::Calendar)
         } else {
             Subscription::none()
-        }
+        };
+
+        let led_subscription = if let Some(led) = &self.led {
+            led.subscription().map(CardPanelMessage::Led)
+        } else {
+            Subscription::none()
+        };
+
+        Subscription::batch([calendar_subscription, led_subscription])
     }
 
     pub fn view(&self) -> Element<'_, CardPanelMessage> {
@@ -82,20 +107,25 @@ impl CardPanel {
 
         let content: Element<'_, CardPanelMessage> = match self.cards[self.active] {
             Card::Calendar => {
-              if let Some(calendar) = &self.calendar {
-                  calendar.view().map(CardPanelMessage::Calendar)
-              } else {
+                if let Some(calendar) = &self.calendar {
+                    calendar.view().map(CardPanelMessage::Calendar)
+                } else {
                     text("Calendar card disabled")
                         .size(text_size())
                         .line_height(line_height())
                         .into()
-              }
-            },
-            // TODO: implement LED card.
-            Card::Led => text("LED (placeholder)")
-                .size(text_size())
-                .line_height(line_height())
-                .into(),
+                }
+            }
+            Card::Led => {
+                if let Some(led) = &self.led {
+                    led.view().map(CardPanelMessage::Led)
+                } else {
+                    text("LED card disabled")
+                        .size(text_size())
+                        .line_height(line_height())
+                        .into()
+                }
+            }
         };
 
         let scroll = tap_scroll(content)
@@ -110,7 +140,6 @@ impl CardPanel {
             ))
             .width(Length::Fill)
             .height(Length::Fill)
-            .on_press(CardPanelMessage::Pressed)
             .on_swipe_left(CardPanelMessage::Next)
             .on_swipe_right(CardPanelMessage::Previous);
 
@@ -134,7 +163,8 @@ impl CardPanel {
 
         let active_index = self.active_index();
 
-        let segments: Vec<Element<'_, CardPanelMessage>> = self.cards
+        let segments: Vec<Element<'_, CardPanelMessage>> = self
+            .cards
             .iter()
             .enumerate()
             .map(|(index, _)| {

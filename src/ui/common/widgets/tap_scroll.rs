@@ -1,3 +1,4 @@
+use crate::ui::common::widgets::gesture_gate::{GateMode, GestureGate};
 use iced::{
     Element, Event, Length, Point, Rectangle, Size, Theme, Vector,
     advanced::{
@@ -8,6 +9,8 @@ use iced::{
     touch,
     widget::scrollable,
 };
+use std::cell::Cell;
+use std::rc::Rc;
 
 const TAP_SLOP: f32 = 10.0;
 const SWIPE_THRESHOLD: f32 = 40.0;
@@ -21,17 +24,22 @@ where
     on_press: Option<Message>,
     on_swipe_left: Option<Message>,
     on_swipe_right: Option<Message>,
+    gate_mode: Rc<Cell<GateMode>>,
 }
 
 pub fn tap_scroll<'a, Message>(content: impl Into<Element<'a, Message>>) -> TapScroll<'a, Message>
 where
-    Message: 'a,
+    Message: 'a + 'static,
 {
+    let gate_mode = Rc::new(Cell::new(GateMode::Forward));
+    let content = Element::new(GestureGate::new(content, gate_mode.clone()));
+
     TapScroll {
         scrollable: scrollable(content),
         on_press: None,
         on_swipe_left: None,
         on_swipe_right: None,
+        gate_mode,
     }
 }
 
@@ -93,11 +101,11 @@ where
     Message: Clone + 'static,
 {
     fn size(&self) -> Size<Length> {
-        Widget::size(&self.scrollable)
+        self.scrollable.size()
     }
 
     fn size_hint(&self) -> Size<Length> {
-        Widget::size_hint(&self.scrollable)
+        self.scrollable.size_hint()
     }
 
     fn layout(
@@ -106,12 +114,8 @@ where
         renderer: &iced::Renderer,
         limits: &layout::Limits,
     ) -> layout::Node {
-        Widget::layout(
-            &mut self.scrollable,
-            &mut tree.children[0],
-            renderer,
-            limits,
-        )
+        self.scrollable
+            .layout(&mut tree.children[0], renderer, limits)
     }
 
     fn draw(
@@ -124,8 +128,7 @@ where
         cursor: mouse::Cursor,
         viewport: &Rectangle,
     ) {
-        Widget::draw(
-            &self.scrollable,
+        self.scrollable.draw(
             &tree.children[0],
             renderer,
             theme,
@@ -163,13 +166,8 @@ where
         renderer: &iced::Renderer,
         operation: &mut dyn Operation,
     ) {
-        Widget::operate(
-            &mut self.scrollable,
-            &mut tree.children[0],
-            layout,
-            renderer,
-            operation,
-        );
+        self.scrollable
+            .operate(&mut tree.children[0], layout, renderer, operation);
     }
 
     fn update(
@@ -188,44 +186,100 @@ where
         let mut mouse_gesture = None;
         let mut touch_gesture = None;
 
+        let mut gate_mode = if state.mouse.start.is_some() || state.touch.start.is_some() {
+            GateMode::Pass
+        } else {
+            GateMode::Forward
+        };
+
         match event {
             Event::Mouse(mouse::Event::ButtonPressed(Button::Left)) => {
                 let start = cursor
                     .position()
                     .filter(|position| layout.bounds().contains(*position));
+
                 mouse_press_started = start.is_some();
 
                 if let Some(position) = start {
                     state.mouse.begin(position);
+                    gate_mode = GateMode::Begin;
                 } else {
                     state.mouse.cancel();
                 }
             }
             Event::Mouse(mouse::Event::CursorMoved { position }) => {
+                let tracking = state.mouse.start.is_some();
+
                 state.mouse.update(*position);
+
+                if tracking {
+                    gate_mode = if state.mouse.moved_beyond_tap_slop {
+                        GateMode::Discard
+                    } else {
+                        GateMode::Buffer
+                    };
+                }
             }
             Event::Mouse(mouse::Event::ButtonReleased(Button::Left)) => {
+                let tracking = state.mouse.start.is_some();
+
                 mouse_gesture = state.mouse.finish(cursor.position());
+
+                if tracking {
+                    gate_mode = if matches!(mouse_gesture, Some(Gesture::Tap)) {
+                        GateMode::Replay
+                    } else {
+                        GateMode::Discard
+                    };
+                }
             }
             Event::Touch(touch::Event::FingerPressed { position, .. }) => {
                 if layout.bounds().contains(*position) {
                     state.touch.begin(*position);
+                    gate_mode = GateMode::Begin;
                 }
             }
             Event::Touch(touch::Event::FingerMoved { position, .. }) => {
+                let tracking = state.touch.start.is_some();
+
                 state.touch.update(*position);
+
+                if tracking {
+                    gate_mode = if state.touch.moved_beyond_tap_slop {
+                        GateMode::Discard
+                    } else {
+                        GateMode::Buffer
+                    };
+                }
             }
             Event::Touch(touch::Event::FingerLifted { position, .. }) => {
+                let tracking = state.touch.start.is_some();
+
                 touch_gesture = state.touch.finish(Some(*position));
+
+                if tracking {
+                    gate_mode = if matches!(touch_gesture, Some(Gesture::Tap)) {
+                        GateMode::Replay
+                    } else {
+                        GateMode::Discard
+                    };
+                }
             }
             Event::Touch(touch::Event::FingerLost { .. }) => {
+                let tracking = state.touch.start.is_some();
+
                 state.touch.cancel();
+
+                if tracking {
+                    gate_mode = GateMode::Discard;
+                }
             }
             _ => {}
         }
 
-        Widget::update(
-            &mut self.scrollable,
+        self.gate_mode.set(gate_mode);
+
+        self.scrollable.update(
             &mut tree.children[0],
             event,
             layout,
@@ -270,14 +324,8 @@ where
         viewport: &Rectangle,
         renderer: &iced::Renderer,
     ) -> mouse::Interaction {
-        Widget::mouse_interaction(
-            &self.scrollable,
-            &tree.children[0],
-            layout,
-            cursor,
-            viewport,
-            renderer,
-        )
+        self.scrollable
+            .mouse_interaction(&tree.children[0], layout, cursor, viewport, renderer)
     }
 
     fn overlay<'b>(
@@ -288,8 +336,7 @@ where
         viewport: &Rectangle,
         translation: Vector,
     ) -> Option<overlay::Element<'b, Message, Theme, iced::Renderer>> {
-        Widget::overlay(
-            &mut self.scrollable,
+        self.scrollable.overlay(
             &mut tree.children[0],
             layout,
             renderer,

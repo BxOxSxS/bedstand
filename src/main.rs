@@ -6,6 +6,7 @@ mod ui;
 use crate::ui::view::View;
 use iced::{Error, Font, Size, application, font::Weight, window};
 use tracing_subscriber::{EnvFilter, Layer, fmt, layer::SubscriberExt, util::SubscriberInitExt};
+use ui::common;
 
 fn main() -> Result<(), Error> {
     let log_layer = log::LogLayer::new().unwrap();
@@ -42,8 +43,8 @@ fn main() -> Result<(), Error> {
 
     application(View::new, View::update, View::view)
         .subscription(View::subscription)
-        .theme(ui::theme::theme())
-        .style(|_, _| ui::theme::style())
+        .theme(common::theme::theme())
+        .style(|_, _| common::theme::style())
         .font(include_bytes!("../assets/fonts/RobotoMono-Outline.ttf"))
         .font(include_bytes!("../assets/fonts/RobotoCondensed-Thin.ttf"))
         .default_font(font)

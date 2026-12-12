@@ -148,6 +148,20 @@
         <pre id="batteryStream"></pre>
         <button onclick="getBattery()">Fetch battery stream</button>
     </details>
+
+    <details id="ledSection">
+        <summary>LED</summary>
+
+        <button onclick="initLed()">Fetch LED</button>
+
+        <div class="row">
+            <button id="ledPowerBtn" onclick="toggleLedPower()">Turn on</button>
+            <button onclick="ledReconnect()">Reconnect</button>
+        </div>
+
+        <div id="ledCommands"></div>
+        <div id="ledStatus" class="status"></div>
+    </details>
 </details>
 
 <details id="runtimeSection">
@@ -447,6 +461,127 @@
                     streamFrames.delete(name);
                 }
             }
+        }
+    }
+
+    let ledPower = false;
+    async function initLed() {
+        try {
+            const raw = await request("/settings/led/command");
+            const commands = JSON.parse(raw);
+            const container = document.getElementById("ledCommands");
+            container.innerHTML = "";
+
+            for (let i = 0; i < commands.length; i += 3) {
+                const row = document.createElement("div");
+                row.className = "row";
+
+                for (const cmd of commands.slice(i, i + 3)) {
+                    const btn = document.createElement("button");
+                    btn.textContent = cmd.name;
+                    btn.onclick = () => runLedCommand(cmd.name);
+                    row.appendChild(btn);
+                }
+
+                container.appendChild(row);
+            }
+
+            setStatus("ledStatus", "");
+            await streamLedPower();
+        } catch (e) {
+            setStatus("ledStatus", e.message);
+        }
+    }
+
+    async function streamLedPower() {
+        const key = "led/power";
+        if (streamControllers.has(key)) {
+            streamControllers.get(key).abort();
+        }
+
+        const controller = new AbortController();
+        streamControllers.set(key, controller);
+
+        try {
+            const response = await fetch("/settings/led/power", {
+                signal: controller.signal
+            });
+
+            if (!response.ok) {
+                const text = await response.text();
+                throw new Error(text || `${response.status} ${response.statusText}`);
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split("\n");
+                buffer = lines.pop();
+
+                for (const line of lines) {
+                    const state = line.trim();
+                    if (state === "On" || state === "Off") {
+                        ledPower = state === "On";
+                        document.getElementById("ledPowerBtn").textContent =
+                            ledPower ? "Turn off" : "Turn on";
+                    }
+                }
+            }
+        } catch (e) {
+            if (e.name !== "AbortError") {
+                setStatus("ledStatus", e.message);
+            }
+        }
+    }
+
+    async function toggleLedPower() {
+        try {
+            await request("/settings/led/power", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "text/plain"
+                },
+                body: ledPower ? "off" : "on"
+            });
+
+            if (!streamControllers.has("led/power")) {
+                await streamLedPower();
+            }
+
+            setStatus("ledStatus", "OK");
+        } catch (e) {
+            setStatus("ledStatus", e.message);
+        }
+    }
+
+    async function ledReconnect() {
+        try {
+            await request("/settings/led/reconnect", { method: "POST" });
+            setStatus("ledStatus", "OK");
+        } catch (e) {
+            setStatus("ledStatus", e.message);
+        }
+    }
+
+    async function runLedCommand(name) {
+        try {
+            await request("/settings/led/command", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "text/plain"
+                },
+                body: name
+            });
+
+            setStatus("ledStatus", "OK");
+        } catch (e) {
+            setStatus("ledStatus", e.message);
         }
     }
 

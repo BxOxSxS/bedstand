@@ -1,4 +1,4 @@
-use crate::ui::theme::{clock_text_size, line_height, text_size};
+use crate::ui::common::theme::{clock_text_size, line_height, text_size};
 use chrono::{DateTime, Local};
 use iced::widget::stack;
 use iced::{Element, Font, Length, Subscription, alignment, widget::text};
@@ -70,6 +70,6 @@ impl Clock {
     }
 
     pub(crate) fn subscription(&self) -> Subscription<ClockMessage> {
-        crate::ui::timing::aligned_every(Duration::from_secs(1)).map(ClockMessage::Tick)
+        crate::ui::common::timing::aligned_every(Duration::from_secs(1)).map(ClockMessage::Tick)
     }
 }

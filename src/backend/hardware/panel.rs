@@ -52,7 +52,7 @@ pub fn set() -> Result<Setter<Option<u32>>> {
                 tokio::fs::write(&path, value.to_string()).await?;
             }
 
-            Ok(())
+            Ok(true)
         })
     });
 

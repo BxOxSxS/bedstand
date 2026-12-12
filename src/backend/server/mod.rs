@@ -64,6 +64,11 @@ pub async fn run() -> Result<()> {
         .route("/settings/panel", post(set_panel))
         .route("/settings/ui_alpha", get(ui_alpha))
         .route("/settings/battery", get(battery))
+        .route("/settings/led/power", get(led_power))
+        .route("/settings/led/power", post(led_power_set))
+        .route("/settings/led/reconnect", post(led_reconnect))
+        .route("/settings/led/command", get(led_commands))
+        .route("/settings/led/command", post(led_command))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             auth_middleware,

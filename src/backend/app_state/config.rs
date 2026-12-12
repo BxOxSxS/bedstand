@@ -50,12 +50,13 @@ pub struct Config {
     pub proximity: ProximityConfig,
     pub ambient: AmbientConfig,
     pub battery: BatteryConfig,
+    pub led: LedConfig,
     pub translation: TranslationConfig,
 
     #[serde(with = "humantime_serde")]
     pub split_timeout: Duration,
     pub remote_battery_show_threshold: u8,
-    pub cards: Vec<crate::ui::card_panel::Card>
+    pub cards: Vec<crate::ui::card_panel::Card>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -79,6 +80,11 @@ pub struct AppearanceConfig {
 
     #[serde_as(as = "DisplayFromStr")]
     pub background_color: iced::Color,
+
+    pub button_border_alpha: f32,
+    pub button_flash_alpha: f32,
+    #[serde(with = "humantime_serde")]
+    pub button_flash_duration: Duration,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -163,6 +169,30 @@ pub struct BatteryConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LedCommand {
+    pub dp: u32,
+    pub value: serde_json::Value,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LedPreset {
+    pub name: String,
+    pub commands: Vec<LedCommand>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LedConfig {
+    pub id: String,
+    pub local_key: String,
+    pub ip: String,
+    pub version: String,
+    pub on_connect: Vec<LedCommand>,
+    pub power_dp: u32,
+    #[serde(with = "humantime_serde")]
+    pub power_pool_interval: Duration,
+    pub commands: Vec<LedPreset>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TranslationConfig {
     pub no_events: String,
@@ -173,6 +203,10 @@ pub struct TranslationConfig {
     pub friday: String,
     pub saturday: String,
     pub sunday: String,
+
+    pub turn_on: String,
+    pub turn_off: String,
+    pub reconnect: String,
 }
 
 impl Default for Config {
@@ -187,10 +221,14 @@ impl Default for Config {
             proximity: ProximityConfig::default(),
             ambient: AmbientConfig::default(),
             battery: BatteryConfig::default(),
+            led: LedConfig::default(),
             remote_battery_show_threshold: 100,
             split_timeout: Duration::from_secs(60),
+            cards: vec![
+                crate::ui::card_panel::Card::Calendar,
+                crate::ui::card_panel::Card::Led,
+            ],
             translation: TranslationConfig::default(),
-            cards: vec![crate::ui::card_panel::Card::Calendar, crate::ui::card_panel::Card::Led],
         }
     }
 }
@@ -213,6 +251,9 @@ impl Default for AppearanceConfig {
             line_height: 1.0,
             color: iced::Color::from_rgba(0.1, 0.0, 0.0, 1.0),
             background_color: iced::Color::BLACK,
+            button_border_alpha: 1.0,
+            button_flash_alpha: 0.5,
+            button_flash_duration: Duration::from_millis(200),
         }
     }
 }
@@ -293,6 +334,21 @@ impl Default for BatteryConfig {
     }
 }
 
+impl Default for LedConfig {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            local_key: String::new(),
+            ip: String::new(),
+            version: String::new(),
+            on_connect: Vec::new(),
+            power_dp: 1,
+            power_pool_interval: Duration::from_secs(3),
+            commands: Vec::new(),
+        }
+    }
+}
+
 impl Default for TranslationConfig {
     fn default() -> Self {
         Self {
@@ -304,6 +360,10 @@ impl Default for TranslationConfig {
             friday: "Fri".to_string(),
             saturday: "Sat".to_string(),
             sunday: "Sun".to_string(),
+
+            turn_on: "Turn On".to_string(),
+            turn_off: "Turn Off".to_string(),
+            reconnect: "Reconnect".to_string(),
         }
     }
 }

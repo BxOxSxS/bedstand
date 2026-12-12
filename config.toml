@@ -68,6 +68,24 @@
 # Default
 #background_color = "#000000"
 
+# Button border opacity from 0.0 (transparent) to 1.0 (opaque)
+# Example
+#button_border_alpha = 0.5
+# Default
+#button_border_alpha = 1.0
+
+# Button flash opacity on tap from 0.0 (transparent) to 1.0 (opaque)
+# Example
+#button_flash_alpha = 1.0
+# Default
+#button_flash_alpha = 0.5
+
+# Button flash duration on tap
+# Example
+#button_flash_duration = "100ms"
+# Default
+#button_flash_duration = "200ms"
+
 
 [http]
 # Address and port on which the HTTP server listens
@@ -250,6 +268,62 @@
 # Default
 #poll_interval = "1s"
 
+[led]
+# Tuya device ID
+# Example
+#id = "0123456789abcdef000000"
+# Default
+#id = ""
+
+# Tuya device local key
+# Example
+#local_key = "0123456789abcdef"
+# Default
+#local_key = ""
+
+# Tuya device IP address
+# Example
+#ip = "192.168.1.100"
+# Default
+#ip = ""
+# Tuya device version
+# Example
+#version = "3.3"
+# Default
+#version = ""
+
+# DP used to get and control the power state of the device
+# Example
+#power_dp = 20
+# Default
+#power_dp = 1
+
+# Interval at which the power state is polled from the device
+# Example
+#power_pool_interval = "5s"
+# Default
+#power_pool_interval = "3s"
+
+# List of Tuya DP commands sent to the device when it connects. Each entry defines a DP and a value (see commands below for details)
+# Example
+#on_connect = [
+#    { dp = 21, value = "scene"},
+#    { dp = 25, value = "002828000000000001f400000000"}
+#]
+# Default
+#on_connect = []
+
+# List of preset buttons displayed in the LED card UI. Each entry defines a button label and a list of Tuya DP commands
+# Value type depends on the device's DP schema (boolean, integer, or string)
+# Example
+#commands = [
+#    { name = "On", commands = [{ dp = 20, value = true }] },
+#    { name = "White 50%", commands = [{ dp = 21, value = "scene" }, { dp = 25, value = "002828000000000001f400000000" }] },
+#    { name = "Timer 5m", commands = [{ dp = 26, value = 300 }] },
+#]
+# Default
+#commands = []
+
 
 [translation]
 # Text displayed when there are no calendar events
@@ -299,3 +373,21 @@
 #sunday = "Sunday"
 # Default
 #sunday = "Sun"
+
+# Text displayed for the "Turn on" led button
+# Example
+#turn_on = "On"
+# Default
+#turn_on = "Turn on"
+
+# Text displayed for the "Turn off" led button
+# Example
+#turn_off = "Off"
+# Default
+#turn_off = "Turn off"
+
+# Text displayed for the "Reconnect" button
+# Example
+#reconnect = "Recon"
+# Default
+#reconnect = "Reconnect"

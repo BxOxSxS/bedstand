@@ -27,7 +27,10 @@ pub type Reader<T> = Arc<
 >;
 
 pub type Setter<T> = Arc<
-    dyn Fn(T) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'static>> + Send + Sync + 'static,
+    dyn Fn(T) -> Pin<Box<dyn Future<Output = Result<bool>> + Send + 'static>>
+        + Send
+        + Sync
+        + 'static,
 >;
 
 static NEXT_STATE_ID: AtomicU64 = AtomicU64::new(0);
@@ -60,7 +63,7 @@ impl<T> State<T> {
 
         debug!("Created state with id {}", id);
 
-        let setter: Setter<T> = Arc::new(|_| Box::pin(async { Ok(()) }));
+        let setter: Setter<T> = Arc::new(|_| Box::pin(async { Ok(true) }));
 
         Self {
             id,
@@ -123,9 +126,9 @@ impl<T> State<T> {
             .as_ref()
             .ok_or_else(|| Error::new("state has no setter"))?;
 
-        setter(value.clone()).await?;
-
-        self.publish(value);
+        if setter(value.clone()).await? {
+            self.publish(value);
+        }
 
         Ok(())
     }
@@ -253,7 +256,7 @@ impl<T> State<T> {
         }))
     }
 
-    fn publish(&self, value: T)
+    pub fn publish(&self, value: T)
     where
         T: PartialEq,
     {
