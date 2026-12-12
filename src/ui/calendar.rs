@@ -1,8 +1,8 @@
 use crate::backend::app_state::data::CalendarEvent;
 use crate::backend::app_state::global_app_state;
-use crate::ui::common::theme::{line_height, style, text_size};
+use crate::ui::common::{theme::style, widgets::ui_text::ui_text};
 use chrono::{DateTime, Datelike, Duration, Local, TimeZone, Timelike};
-use iced::widget::{column, rule, text};
+use iced::widget::{column, rule};
 use iced::{Element, Length, Subscription};
 
 #[derive(Clone, Debug)]
@@ -83,19 +83,13 @@ impl Calendar {
             .clone();
 
         let today_columns = if self.today.is_empty() {
-            column![
-                text(no_event_text.clone())
-                    .size(text_size())
-                    .line_height(line_height())
-            ]
+            column![ui_text(no_event_text.clone())]
         } else {
             column(self.today.iter().map(|event| self.view_event(event)))
         };
 
         let today = column![
-            text(&self.today_header)
-                .size(text_size())
-                .line_height(line_height()),
+            ui_text(&self.today_header),
             rule::horizontal(1).style(|_| rule::Style {
                 color: style().text_color,
                 radius: 0.0.into(),
@@ -107,19 +101,13 @@ impl Calendar {
         .width(Length::Fill);
 
         let tomorrow_columns = if self.tomorrow.is_empty() {
-            column![
-                text(no_event_text)
-                    .size(text_size())
-                    .line_height(line_height())
-            ]
+            column![ui_text(no_event_text)]
         } else {
             column(self.tomorrow.iter().map(|event| self.view_event(event)))
         };
 
         let tomorrow = column![
-            text(&self.tomorrow_header)
-                .size(text_size())
-                .line_height(line_height()),
+            ui_text(&self.tomorrow_header),
             rule::horizontal(1).style(|_| rule::Style {
                 color: style().text_color,
                 radius: 0.0.into(),
@@ -150,10 +138,7 @@ impl Calendar {
             format!("{start}–{end}")
         };
 
-        text(format!("{time} {}", event.name))
-            .size(text_size())
-            .line_height(line_height())
-            .into()
+        ui_text(format!("{time} {}", event.name)).into()
     }
 
     fn is_all_day(event: &CalendarEvent) -> bool {

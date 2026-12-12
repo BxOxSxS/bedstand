@@ -2,14 +2,14 @@ use crate::backend::{self, app_state::global_app_state, hardware::proximity::Pro
 use crate::error::*;
 use crate::ui::card_panel::{CardPanel, CardPanelMessage};
 use crate::ui::clock::{Clock, ClockMessage};
-use crate::ui::common::theme::{line_height, text_size};
+use crate::ui::common::widgets::ui_text::ui_text;
 use crate::ui::top_bar::{TopBar, TopBarMessage};
 use iced::{
     Element, Length, Subscription, Vector, event,
     futures::stream::{self, BoxStream},
     time,
     widget::{
-        Column, Container, MouseArea, Space, column, container, float, mouse_area, row, stack, text,
+        Column, Container, MouseArea, Space, column, container, float, mouse_area, row, stack,
     },
 };
 use rand::seq::SliceRandom;
@@ -262,8 +262,7 @@ impl View {
     fn panel(&self, show_button: bool) -> Column<'_, ViewMessage> {
         let top_bar = if show_button {
             row![
-                mouse_area(text(">>").size(text_size()).line_height(line_height()))
-                    .on_press(ViewMessage::PanelToggle),
+                mouse_area(ui_text(">>")).on_press(ViewMessage::PanelToggle),
                 self.top_bar.view().map(ViewMessage::TopBar),
             ]
             .width(Length::Fill)
@@ -278,8 +277,7 @@ impl View {
     }
 
     fn off_button(&self) -> MouseArea<'_, ViewMessage> {
-        mouse_area(text("X").size(text_size()).line_height(line_height()))
-            .on_press(ViewMessage::OffPressed)
+        mouse_area(ui_text("X")).on_press(ViewMessage::OffPressed)
     }
 
     pub fn view(&self) -> Element<'_, ViewMessage> {
@@ -297,8 +295,7 @@ impl View {
                     row![
                         self.off_button(),
                         Space::new().width(Length::Fill),
-                        mouse_area(text("<<").size(text_size()).line_height(line_height()))
-                            .on_press(ViewMessage::PanelToggle),
+                        mouse_area(ui_text("<<")).on_press(ViewMessage::PanelToggle),
                     ]
                     .width(Length::FillPortion(1)),
                     Space::new().width(Length::FillPortion(2)),

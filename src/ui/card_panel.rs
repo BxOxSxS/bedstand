@@ -1,12 +1,12 @@
 use crate::backend::app_state::global_app_state;
 use crate::error::AddLocation;
 use crate::ui::calendar::{Calendar, CalendarMessage};
-use crate::ui::common::theme::{line_height, style, text_size};
 use crate::ui::common::widgets::tap_scroll::tap_scroll;
+use crate::ui::common::{theme::style, widgets::ui_text::ui_text};
 use crate::ui::led::{Led, LedMessage};
 use iced::{
     Color, Element, Length, Subscription,
-    widget::{Space, column, container, row, scrollable, text},
+    widget::{Space, column, container, row, scrollable},
 };
 use serde::{Deserialize, Serialize};
 
@@ -99,10 +99,7 @@ impl CardPanel {
 
     pub fn view(&self) -> Element<'_, CardPanelMessage> {
         if self.cards.is_empty() {
-            return text("No cards configured")
-                .size(text_size())
-                .line_height(line_height())
-                .into();
+            return ui_text("No cards configured").into();
         }
 
         let content: Element<'_, CardPanelMessage> = match self.cards[self.active] {
@@ -110,20 +107,14 @@ impl CardPanel {
                 if let Some(calendar) = &self.calendar {
                     calendar.view().map(CardPanelMessage::Calendar)
                 } else {
-                    text("Calendar card disabled")
-                        .size(text_size())
-                        .line_height(line_height())
-                        .into()
+                    ui_text("Calendar card disabled").into()
                 }
             }
             Card::Led => {
                 if let Some(led) = &self.led {
                     led.view().map(CardPanelMessage::Led)
                 } else {
-                    text("LED card disabled")
-                        .size(text_size())
-                        .line_height(line_height())
-                        .into()
+                    ui_text("LED card disabled").into()
                 }
             }
         };

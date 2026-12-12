@@ -1,24 +1,19 @@
 use crate::backend::app_state::global_app_state;
-use crate::ui::common::theme::{line_height, text_size};
+use crate::ui::common::widgets::ui_text::ui_text;
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::widget::{self, Tree, Widget};
 use iced::advanced::{Clipboard, Shell};
 use iced::advanced::{Renderer, renderer};
 use iced::time::Instant;
-use iced::widget::text;
 use iced::{
     Background, Border, Color, Element, Event, Length, Padding, Rectangle, Shadow, Size, Theme,
     mouse, touch, window,
 };
 
 pub fn flash_button<'a, Message: Clone + 'a>(
-    label: impl text::IntoFragment<'a>,
+    label: impl iced::widget::text::IntoFragment<'a>,
 ) -> FlashButton<'a, Message> {
-    let content = text(label)
-        .size(text_size())
-        .line_height(line_height())
-        .width(Length::Fill)
-        .center();
+    let content = ui_text(label).width(Length::Fill).center();
 
     FlashButton::new(content)
 }

@@ -1,7 +1,10 @@
-use crate::ui::common::theme::{clock_text_size, line_height, text_size};
+use crate::ui::common::{
+    theme::{clock_text_size, line_height},
+    widgets::ui_text::ui_text,
+};
 use chrono::{DateTime, Local};
-use iced::widget::stack;
-use iced::{Element, Font, Length, Subscription, alignment, widget::text};
+use iced::widget::{stack, text};
+use iced::{Element, Font, Length, Subscription, alignment};
 use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -54,9 +57,7 @@ impl Clock {
             let seconds_str = Local::now().format("%S").to_string();
 
             stack![
-                text(seconds_str)
-                    .size(text_size())
-                    .line_height(line_height())
+                ui_text(seconds_str)
                     .align_x(alignment::Horizontal::Center)
                     .align_y(alignment::Vertical::Center)
                     .width(Length::Fill)

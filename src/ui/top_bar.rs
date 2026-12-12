@@ -1,8 +1,8 @@
 use crate::backend::app_state::global_app_state;
 use crate::backend::server::trigger_ask_update;
-use crate::ui::common::theme::{line_height, text_size};
+use crate::ui::common::widgets::ui_text::ui_text;
 use chrono::{DateTime, Local};
-use iced::widget::{container, mouse_area, row, space, stack, text};
+use iced::widget::{container, mouse_area, row, space, stack};
 use iced::{Element, Length, Subscription};
 use std::time::Duration;
 
@@ -115,27 +115,20 @@ impl TopBar {
 
     pub fn view(&self) -> Element<'_, TopBarMessage> {
         row![
-            text(&self.alarm_string)
-                .size(text_size())
-                .line_height(line_height()),
+            ui_text(&self.alarm_string),
             space::horizontal(),
-            text(format!(
+            ui_text(format!(
                 "{}{}",
                 self.data_battery_string, self.battery_string
-            ))
-            .size(text_size())
-            .line_height(line_height()),
+            )),
             stack![
-                text("…-99m") // virtual invisible text to reserve max space to prevent battery from changing position on different text
-                    .size(text_size())
-                    .line_height(line_height())
+                ui_text("…-99m") // virtual invisible text to reserve max space to prevent battery from changing position on different text
                     .color(iced::Color::TRANSPARENT),
                 container(
-                    mouse_area(
-                        text(format!("{}{}", self.update_indicator, self.update_str))
-                            .size(text_size())
-                            .line_height(line_height())
-                    )
+                    mouse_area(ui_text(format!(
+                        "{}{}",
+                        self.update_indicator, self.update_str
+                    )))
                     .on_press(TopBarMessage::AskUpdate)
                 )
                 .width(Length::Fill)
