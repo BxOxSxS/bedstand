@@ -26,13 +26,12 @@ impl Config {
         Ok(config)
     }
 
-    pub(crate) fn save(&self) -> Result<()> {
+    pub(crate) fn save(raw: &str) -> Result<()> {
         let path = config_path();
 
         info!("Saving config to {}", path);
 
-        let config_toml = toml::to_string_pretty(self)?;
-        std::fs::write(path, config_toml)?;
+        std::fs::write(path, raw)?;
 
         Ok(())
     }

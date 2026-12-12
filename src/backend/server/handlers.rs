@@ -117,11 +117,13 @@ pub async fn get_config() -> HttpResult<String> {
 }
 
 pub async fn set_config(body: Bytes) -> HttpResult<()> {
-    let new_config: Config = toml::from_slice(&body).map_err(|e| {
+    let raw_string = String::from_utf8(Vec::from(body))?;
+    
+    let new_config: Config = toml::from_str(&raw_string).map_err(|e| {
         Error::new(format!("Failed to parse config: {e}")).into_http_error(StatusCode::BAD_REQUEST)
     })?;
 
-    new_config.save().map_err(|e| {
+    Config::save(&raw_string).map_err(|e| {
         Error::new(format!("Failed to save config: {e}"))
             .into_http_error(StatusCode::INTERNAL_SERVER_ERROR)
     })?;
