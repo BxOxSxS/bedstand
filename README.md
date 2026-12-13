@@ -2,9 +2,9 @@
 
 A bedside clock for Linux devices, synchronized with a phone
 
-![Bedstand](presentation.gif)
+![Bedstand](presentation.webp)
 
-short video showing my device running Bedstand, with proximity view switch and live alarm synchronization
+short video showing my device running Bedstand, with proximity view switch, live synchronization, touch interaction and tuya led strip control
 
 ## Motivation
 
@@ -15,6 +15,7 @@ Bedstand started as an attempt to give an old Samsung Galaxy S III running postm
 - Clock display
 - Synchronized calendar events and alarm information
 - Battery info (both phone and device)
+- Tuya device control e.g. for smart lights
 - Touch interaction and scrollable views
 - Proximity sensor gestures for switching between views
 - Ambient light sensor support with configurable brightness and UI opacity mapping
